@@ -2,6 +2,7 @@
 
 let order = ''
 const pallets = {}
+let currentPallet = ""
                                       // ЗАГРУЗКА EXCEL
 async function handleFileAsync(e) {
   const file = e.target.files[0];
@@ -9,7 +10,21 @@ async function handleFileAsync(e) {
   const workbook = XLSX.read(data);
   const a = workbook.Sheets[workbook.SheetNames[0]];
   order = a['A1']['w']
-  Object.entries(a).forEach((i, c) => {
+  if (order.toLowerCase().includes('вб')) {
+      Object.entries(a).forEach((i, c) => {
+        if (i[0].includes("B")) {
+          if (isNaN(i[1]["w"])) return
+          let currentAdress = i[0].match( /\d+/g )[0]
+          if (a['A' + currentAdress]["w"].includes('палет')) {
+            pallets[a['A' + currentAdress]["w"]] = [[],[],[]]
+            currentPallet = a['A' + currentAdress]["w"]
+            return
+          }
+          pallets[currentPallet][getPath(a['A' + currentAdress]["w"],"04.07.2025")].push([a['A' + currentAdress]["w"], "-", +i[1]["w"], +i[1]["w"], "-", +getCount(a['A' + currentAdress]["w"]) * +i[1]["w"]])
+        }  
+      });
+  } else {
+      Object.entries(a).forEach((i, c) => {
     if (i[0].includes("C")) {
       let currentAdress = i[0].match( /\d+/g )[0]
       if (!a['A'+ currentAdress]?.["w"]) return
@@ -28,6 +43,8 @@ async function handleFileAsync(e) {
       }
     }
   });
+  console.log(pallets)
+  }
 }
 
 function getPath(position, date) {
@@ -67,3 +84,12 @@ downloadEx.addEventListener("click", () => {
   XLSX.writeFile(workbook, "Report.xlsx");
 });
 
+const downloadJSON = (obj, name) => {
+  const dataUri = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(obj));
+  const anchorElement = document.createElement('a');
+  anchorElement.href = dataUri;
+  anchorElement.download = `${name}.json`;
+  document.body.appendChild(anchorElement);
+  anchorElement.click();
+  document.body.removeChild(anchorElement);
+}
